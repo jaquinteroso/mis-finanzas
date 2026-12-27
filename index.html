@@ -9,22 +9,33 @@
 <style>
 :root{color-scheme:light dark}*{box-sizing:border-box}html,body{height:100%;margin:0;overscroll-behavior:none}body{background:#00463c;color:#fff;font:17px/1.5 system-ui,sans-serif}[hidden]{display:none!important}
 #app{position:fixed;inset:0;padding-top:env(safe-area-inset-top,0px)}iframe{display:block;width:100%;height:100%;border:0;background:#00463c}
+/* En la app instalada, iOS mide de menos el alto de lo fijo y deja una franja vacía abajo; 100vh sí llega al borde (WebKit 237961). */
+.instalada #app{bottom:auto;height:100vh}
+/* La app deja 36 px libres bajo sus botones en el teléfono. Aquí se esconden 14 para que queden más abajo. */
+@media(pointer:coarse){#app{overflow:hidden}iframe{height:calc(100% + 14px)}}
 #carga{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;pointer-events:none}img{width:88px;height:88px;border-radius:20px}
 main{max-width:30em;margin:auto;padding:calc(28px + env(safe-area-inset-top,0px)) 20px 40px}h1{font-size:28px;line-height:1.15;margin:16px 0 8px}p{margin:8px 0}label{display:block;font-weight:600;margin:20px 0 6px}
-input,button{font:inherit;width:100%;min-height:52px;border-radius:10px;padding:10px 14px}input{border:0;background:#fff;color:#10211e}button{margin-top:10px;border:0;background:#c5e08f;color:#10211e;font-weight:600}ol{padding-left:22px}li{margin:8px 0}.err{color:#ffb3a5;font-weight:600}
+input,button,.b{font:inherit;width:100%;min-height:52px;border-radius:10px;padding:10px 14px}input{border:0;background:#fff;color:#10211e}button,.b{display:block;margin-top:10px;border:0;background:#c5e08f;color:#10211e;font-weight:600;text-align:center;text-decoration:none}.b{padding:13px 14px}#otra{background:#0d5f53;color:#fff}ol{padding-left:22px}li{margin:8px 0}.err{color:#ffb3a5;font-weight:600}
 </style></head><body>
 <div id="carga" hidden><img src="icono.png" alt=""><span>Abriendo…</span></div><div id="app" hidden></div>
 <main id="pide" hidden><img src="icono.png" alt=""><h1>Mis finanzas</h1><form id="f"><label for="u">Pega tu enlace personal</label><input id="u" autocomplete="off" autocapitalize="off" spellcheck="false"><p>Está en tu app, en Cuentas, en “Tu enlace”.</p><p id="e" class="err" role="alert"></p><button>Continuar</button></form></main>
 <main id="agrega" hidden><img src="icono.png" alt=""><h1>Agrégala a tu pantalla de inicio</h1><ol><li>Toca <b>Compartir</b> en Safari.</li><li>Elige <b>Agregar a pantalla de inicio</b>.</li><li>Abre la app desde el ícono nuevo. Si te pide el enlace, pégalo una vez más.</li></ol><button id="ya" type="button">Abrir aquí</button></main>
+<main id="falla" hidden><img src="icono.png" alt=""><h1>Tu app no abrió aquí dentro</h1><p>Tus datos están bien. Puedes abrirla directo mientras tanto.</p><a class="b" id="directo" rel="noreferrer">Abrir mi app</a><button id="otra" type="button">Intentar de nuevo</button><p>Si pasa siempre, lo más probable es que falte activar la versión 4. Mira el número al final de Cuentas. Si dice 3, repite la actualización y elige <b>Nueva versión</b> antes de Implementar.</p></main>
 <script>{
 const $=i=>document.getElementById(i),RE=/^https:\/\/script\.google\.com\/macros\/s\/([\w-]{20,200})\/exec\?k=([a-f0-9]{64})$/,CO=/^#([\w-]{20,200})\.([a-f0-9]{64})$/;
 const lee=()=>{try{return localStorage.getItem('enlace')||''}catch{return ''}},guarda=v=>{try{localStorage.setItem('enlace',v)}catch{}};
-const ver=i=>{for(const x of ['carga','app','pide','agrega'])$(x).hidden=x!==i};
+const ver=i=>{for(const x of ['carga','app','pide','agrega','falla'])$(x).hidden=x!==i};
 // El enlace va después de #, que el navegador no manda a GitHub. Así también queda guardado en el ícono de la pantalla de inicio.
 const actual=()=>{const m=(location.hash.match(CO)||lee().match(CO));return m?m[0]:''};
-function abre(c){const m=c.match(CO),f=document.createElement('iframe');f.title='Mis finanzas';f.allow='clipboard-write';f.referrerPolicy='no-referrer';f.src='https://script.google.com/macros/s/'+m[1]+'/exec?k='+m[2];ver('carga');$('app').hidden=false;f.style.opacity=0;f.onload=()=>{f.style.opacity=1;$('carga').hidden=true};$('app').replaceChildren(f)}
+let reloj;
+// Google abre la app en un marco interior. Si ese marco no aparece, Google no dejó mostrarla aquí y se ofrece abrirla directo.
+function abre(c){const m=c.match(CO),u='https://script.google.com/macros/s/'+m[1]+'/exec?k='+m[2],f=document.createElement('iframe');let cargo=0,t0=Date.now();
+f.title='Mis finanzas';f.allow='clipboard-write';f.referrerPolicy='no-referrer';f.src=u;f.style.opacity=0;f.onload=()=>{cargo=Date.now()};$('directo').href=u;ver('carga');$('app').hidden=false;$('app').replaceChildren(f);clearInterval(reloj);
+reloj=setInterval(()=>{let n=0;try{n=f.contentWindow.length}catch{}const a=Date.now();
+if(n){clearInterval(reloj);f.style.opacity=1;$('carga').hidden=true}else if((cargo&&a-cargo>4000)||a-t0>25000){clearInterval(reloj);$('app').replaceChildren();ver('falla')}},200)}
 const instalada=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+document.documentElement.classList.toggle('instalada',instalada);
 function parte(){const c=actual();if(!c)return ver('pide');guarda(c);if(location.hash!==c)history.replaceState(null,'',c);instalada||!/iPhone|iPad|Android/.test(navigator.userAgent)?abre(c):ver('agrega')}
 $('f').onsubmit=e=>{e.preventDefault();const m=$('u').value.trim().match(RE);if(!m){$('e').textContent='Ese enlace no está completo. Cópialo con el botón Copiar de tu app.';return}const c='#'+m[1]+'.'+m[2];guarda(c);history.replaceState(null,'',c);$('u').value='';parte()};
-$('ya').onclick=()=>abre(actual());parte();
+$('ya').onclick=$('otra').onclick=()=>abre(actual());parte();
 }</script></body></html>
