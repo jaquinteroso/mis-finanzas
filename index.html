@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Mis finanzas</title>
+<!-- Solo le pone ícono a la app y la abre a pantalla completa. No guarda datos: tu enlace personal queda en tu teléfono y nunca en GitHub. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';img-src 'self';frame-src https://*.google.com https://*.googleusercontent.com;base-uri 'none';form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Finanzas"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#00463c">
+<link rel="apple-touch-icon" sizes="180x180" href="icono.png"><link rel="icon" type="image/png" href="icono.png">
+<style>
+:root{color-scheme:light dark}*{box-sizing:border-box}html,body{height:100%;margin:0;overscroll-behavior:none}body{background:#00463c;color:#fff;font:17px/1.5 system-ui,sans-serif}[hidden]{display:none!important}
+#app{position:fixed;inset:0;padding-top:env(safe-area-inset-top,0px)}iframe{display:block;width:100%;height:100%;border:0;background:#00463c}
+#carga{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;pointer-events:none}img{width:88px;height:88px;border-radius:20px}
+main{max-width:30em;margin:auto;padding:calc(28px + env(safe-area-inset-top,0px)) 20px 40px}h1{font-size:28px;line-height:1.15;margin:16px 0 8px}p{margin:8px 0}label{display:block;font-weight:600;margin:20px 0 6px}
+input,button{font:inherit;width:100%;min-height:52px;border-radius:10px;padding:10px 14px}input{border:0;background:#fff;color:#10211e}button{margin-top:10px;border:0;background:#c5e08f;color:#10211e;font-weight:600}ol{padding-left:22px}li{margin:8px 0}.err{color:#ffb3a5;font-weight:600}
+</style></head><body>
+<div id="carga" hidden><img src="icono.png" alt=""><span>Abriendo…</span></div><div id="app" hidden></div>
+<main id="pide" hidden><img src="icono.png" alt=""><h1>Mis finanzas</h1><form id="f"><label for="u">Pega tu enlace personal</label><input id="u" autocomplete="off" autocapitalize="off" spellcheck="false"><p>Está en tu app, en Cuentas, en “Tu enlace”.</p><p id="e" class="err" role="alert"></p><button>Continuar</button></form></main>
+<main id="agrega" hidden><img src="icono.png" alt=""><h1>Agrégala a tu pantalla de inicio</h1><ol><li>Toca <b>Compartir</b> en Safari.</li><li>Elige <b>Agregar a pantalla de inicio</b>.</li><li>Abre la app desde el ícono nuevo. Si te pide el enlace, pégalo una vez más.</li></ol><button id="ya" type="button">Abrir aquí</button></main>
+<script>{
+const $=i=>document.getElementById(i),RE=/^https:\/\/script\.google\.com\/macros\/s\/([\w-]{20,200})\/exec\?k=([a-f0-9]{64})$/,CO=/^#([\w-]{20,200})\.([a-f0-9]{64})$/;
+const lee=()=>{try{return localStorage.getItem('enlace')||''}catch{return ''}},guarda=v=>{try{localStorage.setItem('enlace',v)}catch{}};
+const ver=i=>{for(const x of ['carga','app','pide','agrega'])$(x).hidden=x!==i};
+// El enlace va después de #, que el navegador no manda a GitHub. Así también queda guardado en el ícono de la pantalla de inicio.
+const actual=()=>{const m=(location.hash.match(CO)||lee().match(CO));return m?m[0]:''};
+function abre(c){const m=c.match(CO),f=document.createElement('iframe');f.title='Mis finanzas';f.allow='clipboard-write';f.referrerPolicy='no-referrer';f.src='https://script.google.com/macros/s/'+m[1]+'/exec?k='+m[2];ver('carga');$('app').hidden=false;f.style.opacity=0;f.onload=()=>{f.style.opacity=1;$('carga').hidden=true};$('app').replaceChildren(f)}
+const instalada=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function parte(){const c=actual();if(!c)return ver('pide');guarda(c);if(location.hash!==c)history.replaceState(null,'',c);instalada||!/iPhone|iPad|Android/.test(navigator.userAgent)?abre(c):ver('agrega')}
+$('f').onsubmit=e=>{e.preventDefault();const m=$('u').value.trim().match(RE);if(!m){$('e').textContent='Ese enlace no está completo. Cópialo con el botón Copiar de tu app.';return}const c='#'+m[1]+'.'+m[2];guarda(c);history.replaceState(null,'',c);$('u').value='';parte()};
+$('ya').onclick=()=>abre(actual());parte();
+}</script></body></html>
