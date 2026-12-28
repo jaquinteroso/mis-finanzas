@@ -6,8 +6,16 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';img-src 'self';frame-src https://*.google.com https://*.googleusercontent.com;base-uri 'none';form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Finanzas"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#00463c">
 <link rel="apple-touch-icon" sizes="180x180" href="icono.png"><link rel="icon" type="image/png" href="icono.png">
+<script>
+// iOS pinta la franja de la hora con el color que la página tiene al abrirse, y no siempre la cambia después. Por eso el color guardado se pone aquí, antes de dibujar nada.
+// Solo se acepta un color. Se pasa a #rrggbb, que todos los iPhone entienden también en theme-color.
+function pinta(c){if(!/^(#[0-9a-f]{6}|(rgb|oklch)\([\d. ,%]+\))$/.test(c||''))return '';
+if(c[0]!=='#')try{const x=document.createElement('canvas').getContext('2d',{willReadFrequently:true});x.fillStyle=c;x.fillRect(0,0,1,1);c='#'+[...x.getImageData(0,0,1,1).data].slice(0,3).map(n=>n.toString(16).padStart(2,'0')).join('')}catch{}
+document.documentElement.style.background=c;const v=document.querySelector('meta[name=theme-color]'),n=v.cloneNode();n.content=c;v.replaceWith(n);return c}
+try{pinta(localStorage.getItem('color'))}catch{}
+</script>
 <style>
-:root{color-scheme:light dark}*{box-sizing:border-box}html,body{height:100%;margin:0;overscroll-behavior:none}body{background:#00463c;color:#fff;font:17px/1.5 system-ui,sans-serif}[hidden]{display:none!important}
+:root{color-scheme:light dark}*{box-sizing:border-box}html,body{height:100%;margin:0;overscroll-behavior:none}html{background:#00463c}body{background:inherit;color:#fff;font:17px/1.5 system-ui,sans-serif}[hidden]{display:none!important}
 #app{position:fixed;inset:0;padding-top:env(safe-area-inset-top,0px)}iframe{display:block;width:100%;height:100%;border:0;background:inherit}#app{background:inherit}
 /* En la app instalada iOS solo dibuja hasta donde llega el documento. Con barra de estado transparente lo mide de menos, y esto lo alarga hasta el borde (WebKit 237961). */
 .instalada{height:min(100vh,calc(100% + env(safe-area-inset-top,0px)))}.instalada body{height:100%}
@@ -27,9 +35,8 @@ const ver=i=>{for(const x of ['carga','app','pide','agrega','falla'])$(x).hidden
 const actual=()=>{const m=(location.hash.match(CO)||lee().match(CO));return m?m[0]:''};
 let reloj;
 // El borde y la espera usan el color que cada persona eligió en su app. Solo se acepta un color, y solo desde el marco de Google.
-const pinta=c=>{if(!/^(rgb|oklch)\([\d. ,%]+\)$/.test(c||''))return false;document.body.style.background=c;document.querySelector('meta[name=theme-color]').content=c;return true};
-try{const c=localStorage.getItem('color');if(pinta(c))document.body.style.color=localStorage.getItem('texto')==='o'?'#10211e':'#fff'}catch{}
-addEventListener('message',e=>{if(!/^https:\/\/[\w.-]+\.googleusercontent\.com$/.test(e.origin)||!e.data)return;const c=e.data.finanzasColor;if(typeof c==='string'&&pinta(c))try{localStorage.setItem('color',c);localStorage.setItem('texto',e.data.finanzasTexto==='o'?'o':'')}catch{}});
+try{if(localStorage.getItem('color')&&localStorage.getItem('texto')==='o')document.body.style.color='#10211e'}catch{}
+addEventListener('message',e=>{if(!/^https:\/\/[\w.-]+\.googleusercontent\.com$/.test(e.origin)||!e.data)return;const d=e.data.finanzasColor,c=typeof d==='string'&&pinta(d);if(c)try{localStorage.setItem('color',c);localStorage.setItem('texto',e.data.finanzasTexto==='o'?'o':'')}catch{}});
 // Google abre la app en un marco interior. Si ese marco no aparece, Google no dejó mostrarla aquí y se ofrece abrirla directo.
 function abre(c){const m=c.match(CO),u='https://script.google.com/macros/s/'+m[1]+'/exec?k='+m[2],f=document.createElement('iframe');let cargo=0,t0=Date.now();
 f.title='Mis finanzas';f.allow='clipboard-write';f.referrerPolicy='no-referrer';f.src=u;f.style.opacity=0;f.onload=()=>{cargo=Date.now()};$('directo').href=u;ver('carga');$('app').hidden=false;$('app').replaceChildren(f);clearInterval(reloj);
