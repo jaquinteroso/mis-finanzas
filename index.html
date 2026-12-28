@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icono.png"><link rel="icon" type="image/png" href="icono.png">
 <style>
 :root{color-scheme:light dark}*{box-sizing:border-box}html,body{height:100%;margin:0;overscroll-behavior:none}body{background:#00463c;color:#fff;font:17px/1.5 system-ui,sans-serif}[hidden]{display:none!important}
-#app{position:fixed;inset:0;padding-top:env(safe-area-inset-top,0px)}iframe{display:block;width:100%;height:100%;border:0;background:#00463c}
+#app{position:fixed;inset:0;padding-top:env(safe-area-inset-top,0px)}iframe{display:block;width:100%;height:100%;border:0;background:inherit}#app{background:inherit}
 /* En la app instalada iOS solo dibuja hasta donde llega el documento. Con barra de estado transparente lo mide de menos, y esto lo alarga hasta el borde (WebKit 237961). */
 .instalada{height:min(100vh,calc(100% + env(safe-area-inset-top,0px)))}.instalada body{height:100%}
 #carga{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;pointer-events:none}img{width:88px;height:88px;border-radius:20px}
@@ -26,6 +26,10 @@ const ver=i=>{for(const x of ['carga','app','pide','agrega','falla'])$(x).hidden
 // El enlace va después de #, que el navegador no manda a GitHub. Así también queda guardado en el ícono de la pantalla de inicio.
 const actual=()=>{const m=(location.hash.match(CO)||lee().match(CO));return m?m[0]:''};
 let reloj;
+// El borde y la espera usan el color que cada persona eligió en su app. Solo se acepta un color, y solo desde el marco de Google.
+const pinta=c=>{if(!/^(rgb|oklch)\([\d. ,%]+\)$/.test(c||''))return false;document.body.style.background=c;document.querySelector('meta[name=theme-color]').content=c;return true};
+try{const c=localStorage.getItem('color');if(pinta(c))document.body.style.color=localStorage.getItem('texto')==='o'?'#10211e':'#fff'}catch{}
+addEventListener('message',e=>{if(!/^https:\/\/[\w.-]+\.googleusercontent\.com$/.test(e.origin)||!e.data)return;const c=e.data.finanzasColor;if(typeof c==='string'&&pinta(c))try{localStorage.setItem('color',c);localStorage.setItem('texto',e.data.finanzasTexto==='o'?'o':'')}catch{}});
 // Google abre la app en un marco interior. Si ese marco no aparece, Google no dejó mostrarla aquí y se ofrece abrirla directo.
 function abre(c){const m=c.match(CO),u='https://script.google.com/macros/s/'+m[1]+'/exec?k='+m[2],f=document.createElement('iframe');let cargo=0,t0=Date.now();
 f.title='Mis finanzas';f.allow='clipboard-write';f.referrerPolicy='no-referrer';f.src=u;f.style.opacity=0;f.onload=()=>{cargo=Date.now()};$('directo').href=u;ver('carga');$('app').hidden=false;$('app').replaceChildren(f);clearInterval(reloj);
